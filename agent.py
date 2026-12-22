@@ -11,6 +11,10 @@ from typing import TypedDict
 from langgraph.graph import START, END, StateGraph
 from pydantic import BaseModel, Field
 
+from langgraph.types import Send
+import operator
+from typing import Annotated
+
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 
 
@@ -67,6 +71,7 @@ def read_article(link: str):
     """
     link의 원문을 읽어서 본문에 해당하는 글을 리턴
     """
+    print('원문 읽기 : ', link)
     html = trafilatura.fetch_url(link)
     if html is None:
         return '원문을 받을수 없습니다.'
@@ -91,6 +96,7 @@ def summarize_article(link: str):
     """
     link의 원문을 요약담당이 읽고 한국어로 요약해준다.
     """
+    print('요약 담당: ', link)
     result = reader.invoke({'messages': [{'role': 'user', 'content': link}]})
     return result['messages'][-1].text
 
@@ -123,8 +129,13 @@ picker = model.with_structured_output(Picked)
 class BriefingState(TypedDict):
     interests: list[str]
     articles: list[str]
-    summaries: list[str]
+    # summaries: list[str]
+    summaries: Annotated[list[str], operator.add]
     briefing: str
+
+
+class ArticleState(TypedDict):
+    article: dict
 
 
 def pick(state: BriefingState):
@@ -173,6 +184,27 @@ def summarize_all(state: BriefingState):
 
     return {'summaries': summaries}
 
+
+def summarize_one(state: ArticleState):
+    article = state['article']
+    if article['source'] == 'geeknews':
+        summary = article['summary']
+    else:
+        summary = summarize_article.invoke({'link': article['link']})
+    return {'summaries': [f'{article['title']}\n{article['link']}\n{summary}']}
+
+
+def to_each_article(state: BriefingState):
+    sends = []
+
+    for article in state['articles']:
+        sends.append(Send('summarize_one', {'article': article}))
+
+    return sends
+
+
+
+
 def write_briefing(state: BriefingState):
     prompt = f'''
     아래의 글 요약된 내용을 바탕으로 오늘의 개발 소식 브리핑을 쓴다.
@@ -185,12 +217,15 @@ def write_briefing(state: BriefingState):
 
 builder = StateGraph(BriefingState)
 builder.add_node('pick', pick)
-builder.add_node('summarize_all', summarize_all)
+# builder.add_node('summarize_all', summarize_all)
+builder.add_node('summarize_one', summarize_one)
 builder.add_node('write_briefing', write_briefing)
 
 builder.add_edge(START, 'pick')
-builder.add_edge('pick', 'summarize_all')
-builder.add_edge('summarize_all', 'write_briefing')
+# builder.add_edge('pick', 'summarize_all')
+# builder.add_edge('summarize_all', 'write_briefing')
+builder.add_conditional_edges('pick', to_each_article, ['summarize_one'])
+builder.add_edge('summarize_one', 'write_briefing')
 builder.add_edge('write_briefing', END)
 briefing_graph = builder.compile()
 
