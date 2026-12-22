@@ -26,7 +26,7 @@ def brief(state: MorningState, runtime: Runtime):
 
 
 def notify(state: MorningState):
-    briefing = state['briegfing']
+    briefing = state['briefing']
     for start in range(0, len(briefing), 2000):
         chunk = briefing[start : start+2000]
         response = httpx.post(settings.DISCORD_WEBHOOK_URL, json={'content': chunk})
