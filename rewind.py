@@ -2,14 +2,15 @@ import asyncio
 import sys
 
 from langgraph_sdk import get_client
+from langchain_core.messages import convert_to_messages
 
 async def main():
-    clinet = get_client(url='http://localhost:2024')
+    client = get_client(url='http://localhost:2024')
     thread_id = sys.argv[2]
 
     # uv run python rewind.py list <thread_id>
     if sys.argv[1] == 'list':
-        for state in await clinet.threads.get_history(thread_id, limit=20):
+        for state in await client.threads.get_history(thread_id, limit=20):
             messages = state['values'].get('messages', [])
             names = []
             if state['next'] == ['tools']:
@@ -17,11 +18,25 @@ async def main():
                     names.append(call['name'])
             print(state['checkpoint']['checkpoint_id'], state['next'], names)
 
-
     # uv run python rewind.py run <thread_id> <chackpoint> <user_id>
     if sys.argv[1] == 'run':
-        pass
-
+        result = await client.runs.wait(
+            thread_id,
+            'news',
+            input=None,
+            context={'user_id': sys.argv[4]},
+            checkpoint_id=sys.argv[3],
+        )
+        print(convert_to_messages(result['messages'])[-1].text)
 
 
 asyncio.run(main())
+
+# thread
+# 8edd12fd-1f20-53bb-8bff-afa4b10b70ac
+
+# CP
+# 1f202690-8159-6926-804a-45d690bfb5af
+
+# user
+# 1584472526833057885
