@@ -11,4 +11,7 @@ class Settings(BaseSettings):
     DISCORD_WEBHOOK_URL: str
     DISCORD_BOT_TOKEN: str
 
+    GITHUB_TOKEN: str
+    GITHUB_REPO: str
+
 settings = Settings()

@@ -16,6 +16,8 @@ import operator
 from typing import Annotated
 from dataclasses import dataclass
 
+import httpx
+
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 
 @dataclass
@@ -257,6 +259,27 @@ def make_briefing(runtime: ToolRuntime[UserContext]):
     return result['briefing']
 
 
+# ISSUES_URL = f'https://api.github.com/repos/아이디/레포/issues'
+ISSUES_URL = f'https://api.github.com/repos/{settings.GITHUB_REPO}/issues'
+GITHUB_HEADERS = {'Authorization': f'Bearer {settings.GITHUB_TOKEN}'}
+
+@tool
+def create_issue(title: str, body: str):
+    """
+    프로젝트 저장소에 새 github 이슈를 생성한다.
+    """
+    response = httpx.post(
+        ISSUES_URL, 
+        headers=GITHUB_HEADERS, 
+        json={'title': title, 'body': body}
+    )
+
+    if response.status_code != 201:
+        return f'이슈생성 실패 {response.status_code} / {response.text}'
+
+    return response.json()['html_url']
+
+
 SYSTEM_PROMPT = '''
 너는 개발 소식 비서야. 짧게 한국어로 답해줘
 
@@ -264,6 +287,7 @@ SYSTEM_PROMPT = '''
 - 찾은 글이 없으면 없다고 말해줘
 - 사용자가 관심 기술을 말하면 save_interests로 저장 / 관심글을 물어보면 get_interests로 확인.
 - 브리핑을 부탁받으면 make_briefing을 사용해서 받은 브리핑을 리턴
+- 사용자가 프로젝트의 버그나 할일을 말하면 create_issue로 이슈를 생성한다. 
 '''
 
 agent = create_agent(
@@ -274,7 +298,8 @@ agent = create_agent(
         summarize_article,
         save_interests,
         get_interests,
-        make_briefing,    
+        make_briefing, 
+        create_issue, 
     ],
     system_prompt=SYSTEM_PROMPT,
     context_schema=UserContext

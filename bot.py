@@ -24,8 +24,8 @@ async def on_message(message):
 
     print('디스코드에서: ', message.author, message.author.id, message.channel.id, message.content)
     
-    thread_id = str(uuid.uuid5(uuid.NAMESPACE_URL, str(message.channel.id)))
     user_id = str(message.author.id)
+    thread_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f'{message.channel.id}-{user_id}2'))
     
     print('스레드', thread_id, '유저', user_id)
     
