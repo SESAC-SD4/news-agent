@@ -25,6 +25,7 @@ morning.py: 수집 → 브리핑 → Discord로 보내기 (cron.py로 매일 예
 | `morning.py` | 수집, 브리핑, Discord 보내기를 잇는 그래프 |
 | `run_morning.py` | `morning` 그래프를 한 번 실행 |
 | `cron.py` | `morning` 예약 추가(`add`), 보기(`list`), 지우기(`clear`) |
+| `bot.py` | Discord 메시지를 받는 봇 |
 | `measure.py` | 질문마다 토큰과 시간을 재는 파일 |
 | `langgraph.json` | 서버에 그래프 3개를 등록 (`news`, `collect`, `morning`) |
 | `compose.yaml` | DB(PostgreSQL)를 Docker로 실행하는 설정 |
@@ -37,6 +38,7 @@ morning.py: 수집 → 브리핑 → Discord로 보내기 (cron.py로 매일 예
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (프로그램을 상자(컨테이너)에 담아 실행해 주는 도구)
 - Anthropic API 키
 - Discord 계정과 웹후크 URL (서버의 채널 편집 → 연동 → 웹후크 만들기 → 웹후크 URL 복사)
+- Discord 봇 토큰 (10번의 ① 참고)
 - (윈도우 사용자만) 한글 깨짐 방지 설정 후 **터미널을 껐다 켜야 적용됩니다**
   ```
   setx PYTHONUTF8 1
@@ -84,11 +86,14 @@ docker compose up -d
 DB_URL=postgresql+psycopg://postgres:postgres@localhost:5435/news
 ANTHROPIC_API_KEY=발급받은_키
 DISCORD_WEBHOOK_URL=복사한_웹후크_URL
+DISCORD_BOT_TOKEN=복사한_봇_토큰
 ```
 
 > 주의: 주소에 `psycopg`가 들어가야 하고, 포트는 5432가 아니라 5435입니다.
 >
-> 세 줄이 모두 있어야 합니다. 빠진 줄이 있으면 `Field required` 오류가 납니다. 이 오류 화면에는 API 키의 일부가 보일 수 있으니 캡처해서 올리지 않습니다.
+> 봇 토큰은 [10번의 ①](#10-discord-봇-연결)을 먼저 따라 해서 받습니다.
+>
+> 네 줄이 모두 있어야 합니다. 빠진 줄이 있으면 `Field required` 오류가 납니다. 이 오류 화면에는 API 키의 일부가 보일 수 있으니 캡처해서 올리지 않습니다.
 
 ### 4. 테이블 만들기 (마이그레이션)
 
@@ -151,3 +156,48 @@ uv run python run_morning.py
 ```
 
 > `'NoneType' object has no attribute 'value'` 오류가 나면 저장된 관심 기술이 없는 것입니다. 8번을 먼저 합니다.
+
+### 10. Discord 봇 연결
+
+> 봇 = Discord에서 사람 대신 메시지를 읽고 쓰는 프로그램 계정
+> 웹후크(9번에서 사용)는 메시지를 보내기만 하고, 봇은 읽을 수도 있습니다.
+
+**① 봇 만들기**
+
+1. <https://discord.com/developers/applications> 접속 → 새 애플리케이션 만들기 → 이름 입력
+2. 왼쪽 `봇` 메뉴 → `토큰 초기화` → 토큰 복사
+
+> 토큰 = 봇의 비밀번호. 다시 볼 수 없으니 바로 `.env`에 붙여 넣고, 남에게 보여주거나 git에 올리지 않습니다.
+
+**② 메시지 읽기 권한 켜기**
+
+같은 `봇` 화면에서 `메시지 콘텐츠 인텐트(Message Content Intent)`를 켜고 저장합니다.
+
+> 인텐트 = 봇이 어떤 정보를 받을지 정하는 설정
+
+**③ 내 서버에 초대하기**
+
+1. 왼쪽 `OAuth2` 메뉴 → URL 생성기로 이동
+2. 위쪽 체크 목록에서 `bot` 체크
+3. 아래에 나타나는 `봇 권한`에서 3개 체크
+
+   | 묶음 | 체크할 항목 |
+   |---|---|
+   | 일반 권한 | `채널 보기` |
+   | 채팅 권한 | `메시지 보내기`, `메시지 기록 보기` |
+
+4. 화면 맨 아래에 생긴 URL을 복사해 브라우저에 열고, 내 서버 선택
+
+**④ `.env`에 토큰 넣기**
+
+3번에서 만든 `.env`의 `DISCORD_BOT_TOKEN`에 ①에서 복사한 토큰을 넣습니다.
+
+**⑤ 실행하기**
+
+```bash
+uv run python bot.py
+```
+
+`We have logged in as ...`가 나오면 성공입니다. 채널에 아무 말이나 쓰면 터미널에 그 메시지가 출력됩니다. 끌 때는 `Ctrl+C`를 누릅니다.
+
+> 지금 봇은 메시지를 읽기만 하고 답장은 하지 않습니다.
