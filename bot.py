@@ -19,7 +19,7 @@ async def on_ready():
 
 @client.event
 async def on_message(message):
-    if message.author == client.user:
+    if message.author.bot:
         return
 
     print('디스코드에서: ', message.author, message.author.id, message.channel.id, message.content)
