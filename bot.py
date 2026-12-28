@@ -2,11 +2,15 @@
 
 import discord
 from config import settings
+from langgraph_sdk import get_client
+import uuid
 
 intents = discord.Intents.default()
 intents.message_content = True
 
 client = discord.Client(intents=intents)
+
+langgraph = get_client(url='http://localhost:2024')
 
 @client.event
 async def on_ready():
@@ -17,8 +21,21 @@ async def on_message(message):
     if message.author == client.user:
         return
 
-    if message.content.startswith('$hello'):
-        await message.channel.send('Hello!')
+    print('디스코드에서: ', message.author, message.content)
+    thread_id = str(uuid.uuid5(uuid.NAMESPACE_URL, str(message.channel.id)))
+
+    result = await langgraph.runs.wait(
+        thread_id,
+        'news',
+        input={'messages': [{'role': 'user', 'content': message.content}]},
+        if_not_exists='create'
+    )
+
+    answer = result['messages'][-1]['content']
+
+    for start in range(0, len(answer), 2000):
+        await message.channel.send(answer[start: start+2000])
+
 
 client.run(settings.DISCORD_BOT_TOKEN)
 
