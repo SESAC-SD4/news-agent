@@ -4,6 +4,7 @@ import discord
 from config import settings
 from langgraph_sdk import get_client
 import uuid
+from langchain_core.messages import convert_to_messages
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -21,7 +22,7 @@ async def on_message(message):
     if message.author == client.user:
         return
 
-    print('디스코드에서: ', message.author, message.content)
+    print('디스코드에서: ', message.author, message.author.id, message.channel.id, message.content)
     thread_id = str(uuid.uuid5(uuid.NAMESPACE_URL, str(message.channel.id)))
 
     result = await langgraph.runs.wait(
@@ -31,7 +32,8 @@ async def on_message(message):
         if_not_exists='create'
     )
 
-    answer = result['messages'][-1]['content']
+    # answer = result['messages'][-1]['content']
+    answer = convert_to_messages(result['message'][-1].text)
 
     for start in range(0, len(answer), 2000):
         await message.channel.send(answer[start: start+2000])
