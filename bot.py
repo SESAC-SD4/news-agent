@@ -24,12 +24,13 @@ async def on_message(message):
 
     print('디스코드에서: ', message.author, message.author.id, message.channel.id, message.content)
     thread_id = str(uuid.uuid5(uuid.NAMESPACE_URL, str(message.channel.id)))
-
+    user_id = str(message.author.id)
     result = await langgraph.runs.wait(
         thread_id,
         'news',
         input={'messages': [{'role': 'user', 'content': message.content}]},
-        if_not_exists='create'
+        if_not_exists='create',
+        context={'user_id': user_id}
     )
 
     # answer = result['messages'][-1]['content']

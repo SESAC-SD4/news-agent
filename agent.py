@@ -14,10 +14,13 @@ from pydantic import BaseModel, Field
 from langgraph.types import Send
 import operator
 from typing import Annotated
+from dataclasses import dataclass
 
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 
-
+@dataclass
+class UserContext:
+    user_id: str = 'me'
 
 @tool
 def recent_articles(count: int = 10, source: str = ''):
@@ -101,18 +104,18 @@ def summarize_article(link: str):
     return result['messages'][-1].text
 
 @tool
-def save_interests(interests: list[str], runtime: ToolRuntime):
+def save_interests(interests: list[str], runtime: ToolRuntime[UserContext]):
     """
     내 관심 기술 목록을 저장한다. 예) ['AI', 'python', ...]
     """
-    runtime.store.put(('users', ), 'me', {'interests': interests})
+    runtime.store.put(('users', ), runtime.context.user_id, {'interests': interests})
 
 @tool
-def get_interests(runtime: ToolRuntime):
+def get_interests(runtime: ToolRuntime[UserContext]):
     """
     저장해둔 관심 기술 목록을 가져온다.
     """
-    item = runtime.store.get(('users',), 'me')
+    item = runtime.store.get(('users',), runtime.context.user_id)
     if item is None:
         return '저장된 관심 기술이 없습니다.'
     return item.value['interests']
@@ -231,11 +234,11 @@ briefing_graph = builder.compile()
 
 
 @tool
-def make_briefing(runtime: ToolRuntime):
+def make_briefing(runtime: ToolRuntime[UserContext]):
     """
     내 관심 기술목록에 맞는 최근 글을 골라 요약한 오늘의 브리핑을 만드는 기능
     """
-    item = runtime.store.get(('users', ), 'me')
+    item = runtime.store.get(('users', ), runtime.context.user_id)
     if item is None:
         return '저장된 관심 기술목록이 없다. 관심기술을 알려달라고 물어봐'
 
@@ -262,5 +265,6 @@ agent = create_agent(
         get_interests,
         make_briefing,    
     ],
-    system_prompt=SYSTEM_PROMPT
+    system_prompt=SYSTEM_PROMPT,
+    context_schema=UserContext
 )
