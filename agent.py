@@ -156,7 +156,9 @@ def pick(state: BriefingState):
 
     글 목록 (출처 | link | 제목):
     {article_list}
-    사용자의 관심 기술에 맞는 글을 geeknews와 hn에서 각각 세개까지 골라줘.
+    사용자의 관심 기술에 맞는 글을 geeknews와 hn에서 골라줘 .
+    관심 기술과 상관없는 글은 고르지마. 맞는 글이 없으면 빈 목록을 리턴.
+    간접 관련은 고르지 말고 개수를 채울필요는 없어.
     '''
 
     result = picker.invoke(prompt)
@@ -200,12 +202,17 @@ def summarize_one(state: ArticleState):
 def to_each_article(state: BriefingState):
     sends = []
 
+    if not state['articles']:
+        return 'no_articles'
+
     for article in state['articles']:
         sends.append(Send('summarize_one', {'article': article}))
 
     return sends
 
 
+def no_article(state: BriefingState):
+    return {'briefing': '관심 기술에 맞는 글이 없습니다.'}
 
 
 def write_briefing(state: BriefingState):
@@ -223,13 +230,15 @@ builder.add_node('pick', pick)
 # builder.add_node('summarize_all', summarize_all)
 builder.add_node('summarize_one', summarize_one)
 builder.add_node('write_briefing', write_briefing)
+builder.add_node('no_article', no_article)
 
 builder.add_edge(START, 'pick')
 # builder.add_edge('pick', 'summarize_all')
 # builder.add_edge('summarize_all', 'write_briefing')
-builder.add_conditional_edges('pick', to_each_article, ['summarize_one'])
+builder.add_conditional_edges('pick', to_each_article, ['summarize_one', 'no_article'])
 builder.add_edge('summarize_one', 'write_briefing')
 builder.add_edge('write_briefing', END)
+builder.add_edge('no_article', END)
 briefing_graph = builder.compile()
 
 
