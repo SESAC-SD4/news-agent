@@ -33,7 +33,7 @@ async def on_message(message):
     )
 
     # answer = result['messages'][-1]['content']
-    answer = convert_to_messages(result['message'][-1].text)
+    answer = convert_to_messages(result['messages'])[-1].text
 
     for start in range(0, len(answer), 2000):
         await message.channel.send(answer[start: start+2000])
