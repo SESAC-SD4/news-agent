@@ -25,17 +25,38 @@ async def on_message(message):
     print('디스코드에서: ', message.author, message.author.id, message.channel.id, message.content)
     
     user_id = str(message.author.id)
-    thread_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f'{message.channel.id}-{user_id}2'))
+    thread_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f'{message.channel.id}-{user_id}'))
     
     print('스레드', thread_id, '유저', user_id)
-    
-    result = await langgraph.runs.wait(
-        thread_id,
-        'news',
-        input={'messages': [{'role': 'user', 'content': message.content}]},
-        if_not_exists='create',
-        context={'user_id': user_id}
-    )
+
+    await langgraph.threads.create(thread_id=thread_id, if_exists='do_nothing')
+    state = await langgraph.threads.get_state(thread_id)
+
+    if state['interrupts']:
+        if message.content == '승인':
+            decision = {'type': 'approve'}
+        else:
+            decision = {'type': 'reject', 'message': message.content}
+
+        decisions = []
+
+        for request in state['interrupts'][0]['value']['action_requests']:
+            decisions.append(decision)
+
+        result = await langgraph.runs.wait(
+            thread_id,
+            'news',
+            command={'resume': {'decisions': decisions}},
+            context={'user_id': user_id}
+        )
+        
+    else:
+        result = await langgraph.runs.wait(
+            thread_id,
+            'news',
+            input={'messages': [{'role': 'user', 'content': message.content}]},
+            context={'user_id': user_id}
+        )
 
     # answer = result['messages'][-1]['content']
 
