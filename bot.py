@@ -5,6 +5,7 @@ from config import settings
 from langgraph_sdk import get_client
 import uuid
 from langchain_core.messages import convert_to_messages
+import base64
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -56,10 +57,21 @@ async def on_message(message):
         )
         
     else:
+        # 사진이 들어온경우
+        content = [{'type': 'text', 'text': message.content}]
+        for attachment in message.attachments:
+            if attachment.content_type.startswith('image/'):
+                data = await attachment.read()
+                content.append({
+                    'type': 'image',
+                    'base64': base64.b64encode(data).decode(),
+                    'mime_type': attachment.content_type
+                })
+
         result = await langgraph.runs.wait(
             thread_id,
             'news',
-            input={'messages': [{'role': 'user', 'content': message.content}]},
+            input={'messages': [{'role': 'user', 'content': content}]},
             context={'user_id': user_id}
         )
 
