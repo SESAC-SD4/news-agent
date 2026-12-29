@@ -282,6 +282,43 @@ def create_issue(title: str, body: str):
     return response.json()['html_url']
 
 
+@tool
+def list_issues():
+    """
+    프로젝트 저장소의 열린 이슈 목록을 가져온다. 번호, 제목, 본문을 리턴한다.
+    """
+    response = httpx.get(ISSUES_URL, headers=GITHUB_HEADERS)
+    if response.status_code != 200:
+        return f'이슈를 읽지 못했습니다. {response.status_code}'
+
+    items = []
+    for issue in response.json():
+        items.append({
+            'number': issue['number'],
+            'title': issue['title'],
+            'body': issue['body']
+        })
+    return items
+
+@tool
+def comment_issue(number: int, body: str):
+    """
+    등록된 이슈 number에 댓글을 단다.
+    """
+    # https://api.github.com/repos/OWNER/REPO/issues/ISSUE_NUMBER/comments
+    response = httpx.post(
+        f'{ISSUES_URL}/{number}/comments',
+        headers=GITHUB_HEADERS,
+        json={'body': body}
+    )
+
+    if response.status_code != 201:
+        return f'댓글 생성에 실패했습니다. {response.status_code}'
+
+    return response.json()['html_url']
+
+
+
 SYSTEM_PROMPT = '''
 너는 개발 소식 비서야. 짧게 한국어로 답해줘
 
@@ -302,13 +339,16 @@ agent = create_agent(
         get_interests,
         make_briefing, 
         create_issue, 
+        list_issues,
+        comment_issue
     ],
     system_prompt=SYSTEM_PROMPT,
     context_schema=UserContext,
     middleware=[
         HumanInTheLoopMiddleware(
             interrupt_on={
-                'create_issue': {'allowed_decisions': ['approve', 'reject']}
+                'create_issue': {'allowed_decisions': ['approve', 'reject']},
+                'comment_issue': {'allowed_decisions': ['approve', 'reject']}
             }
         )
     ]
