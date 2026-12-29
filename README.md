@@ -194,6 +194,8 @@ uv run python run_morning.py
 
 **⑤ 실행하기**
 
+6번의 서버를 켜 둔 채로 새 터미널에서 실행합니다.
+
 ```bash
 uv run python bot.py
 ```
@@ -201,3 +203,22 @@ uv run python bot.py
 `We have logged in as ...`가 나오면 성공입니다. 채널에 아무 말이나 쓰면 터미널에 그 메시지가 출력됩니다. 끌 때는 `Ctrl+C`를 누릅니다.
 
 > 지금 봇은 메시지를 읽기만 하고 답장은 하지 않습니다.
+
+### 11. 아침 브리핑 예약 (cron)
+
+> cron = 정해진 시간에 자동으로 실행하는 예약
+
+6번의 서버를 켜 둔 채로 새 터미널에서 실행합니다.
+
+```bash
+# 예약 추가: 매일 한국 시간 아침 8시
+uv run python cron.py add "0 23 * * *"
+
+# 예약 보기
+uv run python cron.py list
+
+# 예약 모두 지우기
+uv run python cron.py clear
+```
+
+> `"0 23 * * *"`는 순서대로 `분 시 일 월 요일`입니다. 시간은 UTC(세계 표준시) 기준이라, 한국 시간에서 9시간을 빼고 적습니다.
