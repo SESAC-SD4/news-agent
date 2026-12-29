@@ -9,6 +9,8 @@ gemini = genai.Client(
     http_options={'api_version': 'v1beta'}
 )
 
+WORDS = ['FastAPI', 'CORS', 'React', 'useEffect', 'LangGraph', 'Python']
+
 async def listen(data, mime_type):
     result = await gemini.aio.interactions.create(
         model='gemini-transcribe-1',
@@ -16,6 +18,7 @@ async def listen(data, mime_type):
             'type': 'audio',
             'data': base64.b64encode(data).decode(),
             'mime_type': mime_type
-        }]
+        }],
+        generation_config={'transcription_config': {'custom_vocabulary': WORDS}}
     )
     return result.output_text
