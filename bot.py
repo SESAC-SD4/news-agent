@@ -12,6 +12,10 @@ import io
 intents = discord.Intents.default()
 intents.message_content = True
 
+VOICE_RULE = '''
+사용자가 음성파일로 전달받을 답을 생성. 두문장안으로 요약하고, 링크와 목록, 기호등은 쓰지 않는다.
+'''
+
 client = discord.Client(intents=intents)
 
 langgraph = get_client(url='http://localhost:2024')
@@ -83,6 +87,9 @@ async def on_message(message):
                     'base64': base64.b64encode(data).decode(),
                     'mime_type': attachment.content_type
                 })
+
+        if is_voice:
+            content.append({'type': 'text', 'text': VOICE_RULE})
 
         result = await langgraph.runs.wait(
             thread_id,
