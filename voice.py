@@ -1,11 +1,11 @@
 from google import genai
 
-from config import Settings
+from config import settings
 
 import base64
 
 gemini = genai.Client(
-    api_key=Settings.GEMINI_API_KEY,
+    api_key=settings.GEMINI_API_KEY,
     http_options={'api_version': 'v1beta'}
 )
 
@@ -18,4 +18,4 @@ async def listen(data, mime_type):
             'mime_type': mime_type
         }]
     )
-    return result.ouput_text
+    return result.output_text
