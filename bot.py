@@ -32,6 +32,11 @@ async def on_message(message):
     await langgraph.threads.create(thread_id=thread_id, if_exists='do_nothing')
     state = await langgraph.threads.get_state(thread_id)
 
+    if message.content == '새 대화':
+        await langgraph.threads.delete(thread_id)
+        await message.channel.send('새 대화를 시작합니다.')
+        return 
+
     if state['interrupts']:
         if message.content == '승인':
             decision = {'type': 'approve'}
