@@ -18,6 +18,8 @@ from dataclasses import dataclass
 
 import httpx
 
+from langchain.agents.middleware import HumanInTheLoopMiddleware
+
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 
 @dataclass
@@ -302,5 +304,12 @@ agent = create_agent(
         create_issue, 
     ],
     system_prompt=SYSTEM_PROMPT,
-    context_schema=UserContext
+    context_schema=UserContext,
+    middleware=[
+        HumanInTheLoopMiddleware(
+            interrupt_on={
+                'create_issue': {'allowed_decisions': ['approve', 'reject']}
+            }
+        )
+    ]
 )

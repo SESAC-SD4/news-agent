@@ -38,7 +38,17 @@ async def on_message(message):
     )
 
     # answer = result['messages'][-1]['content']
-    answer = convert_to_messages(result['messages'])[-1].text
+
+    if '__interrupt__' in result:
+        answer = ''
+        for request in result['__interrupt__'][0]['value']['action_requests']:
+            answer += request['name'] + '\n'
+            for name, value in request['args'].items():
+                answer += f'{name}: {value}\n'
+
+        answer += '\n 이대로 이슈 생성할까요? "승인이라고 답해주세요."'
+    else: 
+        answer = convert_to_messages(result['messages'])[-1].text
 
     for start in range(0, len(answer), 2000):
         await message.channel.send(answer[start: start+2000])
