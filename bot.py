@@ -6,7 +6,8 @@ from langgraph_sdk import get_client
 import uuid
 from langchain_core.messages import convert_to_messages
 import base64
-from voice import listen
+from voice import listen, speak
+import io
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -32,8 +33,11 @@ async def on_message(message):
     print('스레드', thread_id, '유저', user_id)
 
     text = message.content
+    is_voice = False
+
     for attachment in message.attachments:
         if attachment.content_type.startswith('audio/'):
+            is_voice = True
             text = await listen(await attachment.read(), attachment.content_type)
             await message.channel.send('음성명령 : ' + text)
 
@@ -46,7 +50,11 @@ async def on_message(message):
         await message.channel.send('새 대화를 시작합니다.')
         return 
 
-    if state['interrupts']:
+    if state['interrupts'] and is_voice:
+        await message.channel.send('승인은 음성으로 처리가 불가능합니다.')
+        return 
+
+    if state['interrupts'] and not is_voice:
         if text == '승인':
             decision = {'type': 'approve'}
         else:
@@ -98,6 +106,13 @@ async def on_message(message):
 
     for start in range(0, len(answer), 2000):
         await message.channel.send(answer[start: start+2000])
+
+    if is_voice and '__interrupt__' not in result:
+        data = await speak(answer)
+        await message.channel.send(
+            'AI로 생성한 음성입니다.', 
+            file=discord.File(io.BytesIO(data), filename='answer.wav')
+        )
 
 
 client.run(settings.DISCORD_BOT_TOKEN)

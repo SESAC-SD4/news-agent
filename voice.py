@@ -22,3 +22,13 @@ async def listen(data, mime_type):
         generation_config={'transcription_config': {'custom_vocabulary': WORDS}}
     )
     return result.output_text
+
+
+async def speak(text):
+    result = await gemini.aio.interactions.create(
+        model='gemini-3.8-flash-lite-tts',
+        input=text,
+        response_format={'type': 'audio'},
+        generation_config={'speech_config': [{'voice': 'Kore'}]}
+    )
+    return base64.b64decode(result.output_audio.data)
