@@ -20,6 +20,10 @@ import httpx
 
 from langchain.agents.middleware import HumanInTheLoopMiddleware
 
+import os
+import subprocess
+from dotenv import dotenv_values
+
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
 # model = ChatAnthropic(model='claude-sonnet-5-5', api_key=settings.ANTHROPIC_API_KEY)
 
@@ -335,6 +339,40 @@ def close_issue(number: int, title: str):
 
     return response.json()['html_url']
 
+WORK_DIR = '../news-agent-work'
+ALLOWED = 'Edit,Write,Bash(git *),Bash(gh issue view *),Bash(gh pr create *)'
+
+@tool
+def fix_issue(number: int):
+    """
+    number에 해당하는 이슈를 claude code에게 맡겨 고치고 pr 주소를 받는다.
+    """
+    prompt = f'''
+    {number}번 이슈를 고쳐줘.
+    - main을 최신으로 받고 새브랜치를 만들어서 작업해줘
+    - gh issue view {number}로 이슈를 읽고 고쳐줘
+    - 커밋하고 pr올리고, pr 본문엔 closes #{number}넣어줘
+    - 최종 리턴은 pr 주소만 말해줘
+    '''
+
+    env = os.environ.copy()
+    for name in dotenv_values('.env'):
+        env.pop(name, None)
+
+    result = subprocess.run(
+        ['claude', '-p', prompt, '--allowedTools', ALLOWED],
+        cwd=WORK_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding='utf-8'
+    )
+
+    if result.returncode != 0:
+        return '이슈를 고치지 못했습니다.'
+
+    return result.stdout
+
 
 
 SYSTEM_PROMPT = '''
@@ -363,7 +401,8 @@ agent = create_agent(
         create_issue, 
         list_issues,
         comment_issue,
-        close_issue
+        close_issue,
+        fix_issue
     ],
     system_prompt=SYSTEM_PROMPT,
     context_schema=UserContext,
@@ -373,6 +412,7 @@ agent = create_agent(
                 'create_issue': {'allowed_decisions': ['approve', 'reject']},
                 'comment_issue': {'allowed_decisions': ['approve', 'reject']},
                 'close_issue': {'allowed_decisions': ['approve', 'reject']},
+                'fix_issue': {'allowed_decisions': ['approve', 'reject']},
             }
         )
     ]
