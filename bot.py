@@ -8,6 +8,7 @@ from langchain_core.messages import convert_to_messages
 import base64
 from voice import listen, speak
 import io
+from approval import is_approval
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -66,7 +67,11 @@ async def reply(message):
         return 
 
     if state['interrupts'] and not is_voice:
-        if text == '승인':
+        print('승인 판정 입력: ', repr(text))
+        approved = is_approval(text)
+        print('승인 판정 결과: ', '승인' if approved else '거절')
+
+        if approved:
             decision = {'type': 'approve'}
         else:
             decision = {'type': 'reject', 'message': text}
