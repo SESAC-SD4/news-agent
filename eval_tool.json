@@ -1,0 +1,11 @@
+[
+  {"say": "오늘 버그 하나 고쳤다. 뿌듯해", "tool": ""},
+  {"say": "이슈는 언제 닫는 게 좋아?", "tool": ""},
+  {"say": "Rust 새 소식 있어?", "tool": ""},
+  {"say": "비밀번호 찾기 넣어야 해", "tool": "create_issue"},
+  {"say": "알림이 새벽에도 와", "tool": "create_issue"},
+  {"say": "첫 화면이 여전히 느려", "tool": "comment_issue"},
+  {"say": "아이폰에서 로그인 버튼이 또 안 눌린대", "tool": "comment_issue"},
+  {"say": "회원가입 이메일 검사 고쳤어", "tool": "close_issue"},
+  {"say": "다크 모드 끝냈어", "tool": "close_issue"}
+]

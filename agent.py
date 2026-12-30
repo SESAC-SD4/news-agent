@@ -317,6 +317,23 @@ def comment_issue(number: int, body: str):
 
     return response.json()['html_url']
 
+@tool
+def close_issue(number: int, title: str):
+    """
+    number에 해당하는 이슈를 닫는다. title은 이슈 제목
+    """
+    print(number, title)
+    response = httpx.patch(
+        f'{ISSUES_URL}/{number}', 
+        headers=GITHUB_HEADERS,
+        json={'state': 'closed'}
+    )
+
+    if response.status_code != 200:
+        return '이슈를 닫지 못했습니다.'
+
+    return response.json()['html_url']
+
 
 
 SYSTEM_PROMPT = '''
@@ -330,6 +347,7 @@ SYSTEM_PROMPT = '''
 - 이슈 남기기전에 list_issues로 같은게 있는지 점검하고, 있으면 comment_issue, 없으면 create_issue 
 - 사용자가 불편한점이나, 안된다고 말하거나, 어떤 기능이 있으면 좋겠다고 말하는 내용들은 내 서비스에 기능을 반영하려고 하는 이야기야. 
   이슈로 생성하고 어떻게 개발해야하는지 간단하게 내용에 기록해줘.
+- 고쳤다, 끝냈다 라는 의미의 말을 하면 list_issues에서 이슈목록을 찾고 close_issue 불러서 이슈를 닫는다.
 '''
 
 agent = create_agent(
@@ -343,7 +361,8 @@ agent = create_agent(
         make_briefing, 
         create_issue, 
         list_issues,
-        comment_issue
+        comment_issue,
+        close_issue
     ],
     system_prompt=SYSTEM_PROMPT,
     context_schema=UserContext,
@@ -351,7 +370,8 @@ agent = create_agent(
         HumanInTheLoopMiddleware(
             interrupt_on={
                 'create_issue': {'allowed_decisions': ['approve', 'reject']},
-                'comment_issue': {'allowed_decisions': ['approve', 'reject']}
+                'comment_issue': {'allowed_decisions': ['approve', 'reject']},
+                'close_issue': {'allowed_decisions': ['approve', 'reject']},
             }
         )
     ]

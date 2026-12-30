@@ -107,7 +107,7 @@ async def on_message(message):
             for name, value in request['args'].items():
                 answer += f'{name}: {value}\n'
 
-        answer += '\n 이대로 이슈 생성할까요? "승인이라고 답해주세요."'
+        answer += '\n 이대로 할까요? "승인이라고 답해주세요."'
     else: 
         answer = convert_to_messages(result['messages'])[-1].text
 
