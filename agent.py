@@ -21,6 +21,7 @@ import httpx
 from langchain.agents.middleware import HumanInTheLoopMiddleware
 
 model = ChatAnthropic(model='claude-haiku-5-5', api_key=settings.ANTHROPIC_API_KEY)
+# model = ChatAnthropic(model='claude-sonnet-5-5', api_key=settings.ANTHROPIC_API_KEY)
 
 @dataclass
 class UserContext:
