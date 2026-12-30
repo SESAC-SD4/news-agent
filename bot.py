@@ -29,6 +29,11 @@ async def on_message(message):
     if message.author.bot:
         return
 
+    # 답변을 만드는 동안 "입력 중..." 표시, 끝나거나 에러가 나면 자동으로 멈춤
+    async with message.channel.typing():
+        await reply(message)
+
+async def reply(message):
     print('디스코드에서: ', message.author, message.author.id, message.channel.id, message.content)
     
     user_id = str(message.author.id)
@@ -44,6 +49,8 @@ async def on_message(message):
             is_voice = True
             text = await listen(await attachment.read(), attachment.content_type)
             await message.channel.send('음성명령 : ' + text)
+            # 메시지를 보내면 표시가 사라지므로 바로 다시 켜기
+            await message.channel.typing()
 
 
     await langgraph.threads.create(thread_id=thread_id, if_exists='do_nothing')
