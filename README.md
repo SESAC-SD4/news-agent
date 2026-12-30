@@ -222,3 +222,10 @@ uv run python cron.py clear
 ```
 
 > `"0 23 * * *"`는 순서대로 `분 시 일 월 요일`입니다. 시간은 UTC(세계 표준시) 기준이라, 한국 시간에서 9시간을 빼고 적습니다.
+
+
+- claude -p
+```bash
+claude -p "1번 이슈 고치고 pr올려줘." --allowedTools
+"Edit,Write,Bash(git *),Bash(gh issue view *),Bash(gh pr create *)"
+```
