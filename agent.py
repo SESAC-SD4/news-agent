@@ -435,6 +435,7 @@ agent = create_agent(
     system_prompt=SYSTEM_PROMPT,
     context_schema=UserContext,
     middleware=[
+        owner_only,
         HumanInTheLoopMiddleware(
             interrupt_on={
                 'create_issue': {'allowed_decisions': ['approve', 'reject']},
