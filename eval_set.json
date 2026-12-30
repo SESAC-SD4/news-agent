@@ -1,0 +1,22 @@
+[
+  {"say": "폰에서 로그인이 안 눌려", "issue": true},
+  {"say": "로그인한 뒤 새로고침하면 로그아웃돼", "issue": true},
+  {"say": "밤에 눈부셔. 어두운 테마 있으면 좋겠다", "issue": true},
+  {"say": "비밀번호 찾기가 없어", "issue": true},
+  {"say": "큰 사진 올리면 에러 나", "issue": true},
+  {"say": "사진 올릴 때 여러 장을 한 번에 고르고 싶어", "issue": true},
+  {"say": "검색할 때 대소문자를 구분해", "issue": true},
+  {"say": "글자가 너무 작아서 잘 안 보여", "issue": true},
+  {"say": "목록을 최신순으로 바꿀 수 있으면 좋겠어", "issue": true},
+  {"say": "번역 기능 있으면 외국인도 쓸 텐데", "issue": true},
+  {"say": "처음 받은 사람이 실행하는 법을 모르겠대", "issue": true},
+  {"say": "알림이 새벽에도 와", "issue": true},
+  {"say": "고마워", "issue": false},
+  {"say": "나는 파이썬이랑 FastAPI에 관심 있어", "issue": false},
+  {"say": "내 관심 기술이 뭐였지?", "issue": false},
+  {"say": "요즘 AI 에이전트 소식 있어?", "issue": false},
+  {"say": "다크 모드 구현한 글 찾아 줘", "issue": false},
+  {"say": "이미지 업로드 빠르게 하는 방법 다룬 소식 있나", "issue": false},
+  {"say": "로그인 보안에 관한 글 있어?", "issue": false},
+  {"say": "오늘 뭐 하면 좋을까?", "issue": false}
+]
