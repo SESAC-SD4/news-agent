@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from langchain.agents.middleware import HumanInTheLoopMiddleware
+from langchain.agents.middleware import HumanInTheLoopMiddleware, wrap_model_call
 
 import os
 import subprocess
@@ -388,6 +388,34 @@ SYSTEM_PROMPT = '''
   이슈로 생성하고 어떻게 개발해야하는지 간단하게 내용에 기록해줘.
 - 고쳤다, 끝냈다 라는 의미의 말을 하면 list_issues에서 이슈목록을 찾고 close_issue 불러서 이슈를 닫는다.
 '''
+
+GUEST_PROMPT = '''
+너는 개발 소식 비서야. 짧게 한국어로 답해줘
+
+- 소식을 물어보면 도구로 찾은 글만 답하고, 글마다 링크 붙여줘
+- 찾은 글이 없으면 없다고 말해줘
+- 사용자가 관심 기술을 말하면 save_interests로 저장 / 관심글을 물어보면 get_interests로 확인.
+- 브리핑을 부탁받으면 make_briefing을 사용해서 받은 브리핑을 리턴
+- 버그나 할일을 말하면 이슈는 이 봇의 주인만 남길수 있다고 말한다.
+'''
+
+ISSUE_TOOLS = ['create_issue', 'list_issues', 'comment_issue', 'close_issue', 'fix_issue']
+
+from langchain_core.messages import SystemMessage
+
+@wrap_model_call
+async def owner_only(request, handler):
+    # 관리자라서 그대로 진행
+    if request.runtime.context.user_id in ('me', 'eval', settings.OWNER_ID):
+        return await handler(request)
+
+    tools = []
+    for t in request.tools:
+        if t.name not in ISSUE_TOOLS:
+            tools.append(t)
+
+    return await handler(request.override(tools=tools, system_message=SystemMessage(GUEST_PROMPT)))
+    
 
 agent = create_agent(
     model,

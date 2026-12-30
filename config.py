@@ -16,4 +16,6 @@ class Settings(BaseSettings):
 
     GEMINI_API_KEY: str
 
+    OWNER_ID: str
+
 settings = Settings()
